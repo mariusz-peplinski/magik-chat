@@ -1,6 +1,6 @@
 # Magik Chat
 
-Desktop chat that fans one prompt out to several local CLI coding agents at once and lets you compare, verify and consolidate their answers. No cloud API keys: it spawns the CLIs you already have installed and logged in (`claude`, `codex`, `kimi`, `agy`, `copilot`, `opencode`) in non-interactive mode.
+Desktop chat that fans one prompt out to several local CLI coding agents at once and lets you compare, verify and consolidate their answers. No cloud API keys: it spawns the CLIs you already have installed and logged in (`claude`, `codex`, `kimi`, `agy`) in non-interactive mode.
 
 Typical use: ask a question or describe a finished task, get answers from three or four different models (or three copies of the same one) side by side, then have another agent verify the best answer or merge them into one.
 
@@ -15,8 +15,6 @@ Typical use: ask a question or describe a finished task, get answers from three 
 | OpenAI Codex | `codex` | 0.153.4 | Token usage shown per answer |
 | Kimi Code | `kimi` | 0.34.0 | No per-run effort flag; thinking set in `~/.kimi/config.toml` |
 | Antigravity | `agy` | 1.1.27 | Gemini, Claude and GPT-OSS models via one CLI |
-| GitHub Copilot | `copilot` | 0.0.399 | Model availability depends on your plan; keep the CLI updated |
-| OpenCode | `opencode` | 1.17.6 | Needs `opencode auth` for at least one provider |
 
 Providers that are not installed show up greyed out in the picker.
 
@@ -53,10 +51,8 @@ The prompt goes to stdin where the CLI allows it (Claude, Codex) and on the comm
 | codex | `exec - --skip-git-repo-check --color never --ephemeral -s read-only` | `--dangerously-bypass-approvals-and-sandbox` | `-c model_reasoning_effort="…"` |
 | kimi | `-p <prompt> --output-format stream-json` with a read-only instruction prepended to the prompt (`-p` cannot be combined with `--plan`) | same, without the instruction | none |
 | agy | `-p <prompt> --output-format text --add-dir <cwd> --dangerously-skip-permissions --mode plan` | without `--mode plan` | `--effort low/medium/high` (Gemini bases default to medium) |
-| copilot | `-p <prompt> -s --allow-all-tools --allow-all-urls --no-ask-user --deny-tool write --deny-tool shell` | `--allow-all-paths` | none |
-| opencode | `run --dir <cwd> --agent plan` | `--dangerously-skip-permissions` | `--variant` |
 
-Web search is on by default in Claude, Codex, Kimi and Antigravity. Read-only is enforced by the CLI for Claude, Codex, Antigravity, Copilot and OpenCode; for Kimi it is only a prompt-level instruction.
+Web search is on by default in all four. Read-only is enforced by the CLI for Claude, Codex and Antigravity; for Kimi it is only a prompt-level instruction.
 
 `Run Claude in safe mode` (Settings, on by default) runs Claude without your CLAUDE.md, hooks, MCP servers and skills. That keeps it a neutral verifier and saves tokens; turn it off when you want Claude to use your project setup.
 
@@ -88,9 +84,7 @@ See `CLAUDE.md` for architecture notes and conventions.
 ## Troubleshooting
 
 - **A provider shows "not installed"**: the binary is not on the `PATH` the app was started with. Check with `where <bin>` / `which <bin>` in a fresh shell, then restart the app.
-- **Copilot answers "model is not supported"**: the CLI is out of date or the model is not in your plan; run `copilot update` and pick another model.
-- **OpenCode answers with 401 / Invalid API key**: configure a provider with `opencode auth login`, then run `opencode models` to see valid `provider/model` keys.
 - **Antigravity says "conflicts with --effort"**: the model key already ends with `-low/-medium/-high`; use the base key (for example `gemini-3.8-flash`) and pick the effort in the app.
 - **An agent sits on "Starting…"**: expand `Progress log` on the card to see its stderr. Runs are killed after the timeout in Settings; `Stop all` kills every running process tree.
-- **Prompt too long**: Kimi, Antigravity, Copilot and OpenCode receive the prompt as a command-line argument. Lower the context limits in Settings or start a new thread.
+- **Prompt too long**: Kimi and Antigravity receive the prompt as a command-line argument. Lower the context limits in Settings or start a new thread.
 - **`npm run dev` hangs on wait-on**: port 5173 is taken; the dev server uses a strict port so that Electron always connects to the right one.

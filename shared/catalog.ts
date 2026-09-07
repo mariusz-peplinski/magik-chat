@@ -62,41 +62,6 @@ export const PROVIDERS: ProviderDef[] = [
       { key: 'gpt-oss-120b-medium', name: 'GPT-OSS 120B' },
     ],
   },
-  {
-    key: 'copilot',
-    name: 'Copilot',
-    bin: 'copilot',
-    color: '#ec4899',
-    argvPrompt: true,
-    note: 'Model availability depends on your GitHub Copilot plan; run `copilot update` if models are rejected. Read-only mode denies the write and shell tools.',
-    models: [
-      { key: '', name: 'Default' },
-      { key: 'gpt-5.2-codex', name: 'GPT-5.2 Codex' },
-      { key: 'gpt-5.2', name: 'GPT-5.2' },
-      { key: 'claude-opus-4.5', name: 'Claude Opus 4.5' },
-      { key: 'claude-sonnet-4.5', name: 'Claude Sonnet 4.5' },
-      { key: 'gemini-3-pro-preview', name: 'Gemini 3 Pro' },
-    ],
-  },
-  {
-    key: 'opencode',
-    name: 'OpenCode',
-    bin: 'opencode',
-    color: '#64748b',
-    argvPrompt: true,
-    efforts: ['low', 'medium', 'high', 'max'],
-    note: 'Needs provider credentials configured inside OpenCode (`opencode auth`). Use `opencode models` for the full list. Read-only mode uses the built-in plan agent.',
-    models: [
-      { key: 'openai/gpt-5.6-terra', name: 'GPT-5.6 Terra (OpenAI)' },
-      { key: 'openai/gpt-5.4-mini', name: 'GPT-5.4 Mini (OpenAI)' },
-      { key: 'deepseek/deepseek-v4-pro', name: 'DeepSeek V4 Pro' },
-      { key: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4 Flash' },
-      { key: 'opencode/kimi-k3', name: 'Kimi K3 (Zen)' },
-      { key: 'opencode/glm-5.3', name: 'GLM 5.3 (Zen)' },
-      { key: 'opencode/grok-4.6', name: 'Grok 4.6 (Zen)' },
-      { key: 'opencode/qwen3.6-plus', name: 'Qwen 3.6 Plus (Zen)' },
-    ],
-  },
 ];
 
 export const DEFAULT_SETTINGS: Settings = {

@@ -103,3 +103,7 @@ W zbudowanej aplikacji (Electron z remote debugging, sterowanie przez CDP):
 - Kimi read-only jest „miękkie”. Jeśli Moonshot doda flagę permission mode dla `-p`, wystarczy dodać ją w `buildCommand`.
 - Brak strumieniowania treści odpowiedzi (CLI w trybie JSON/final-only oddają całość na końcu); można by włączyć `stream-json` dla Claude i Codex, ale to więcej parsowania za mało zysku przy weryfikacji.
 - Możliwe rozszerzenia: eksport grupy do markdown, porównanie „diff” dwóch odpowiedzi, automatyczny łańcuch „odpowiedz → zweryfikuj → skonsoliduj” jednym przyciskiem.
+
+## Addendum (2026-09-07, później tego samego dnia)
+
+Na Twoją prośbę Copilot i OpenCode zostały całkiem usunięte z katalogu i z `buildCommand` (nie używasz ich i w najbliższym czasie nie będziesz). Wpisy w tabelach wyżej zostają jako historia; gdyby kiedyś wróciły, flagi są tam opisane. W kodzie i README zostały cztery providery: Claude, Codex, Kimi, Antigravity.

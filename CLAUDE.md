@@ -4,7 +4,7 @@ Guide for AI coding agents working in this repository.
 
 ## What this is
 
-Magik Chat is an Electron + React desktop app that fans one prompt out to several locally installed CLI coding agents (`claude`, `codex`, `kimi`, `agy`, `copilot`, `opencode`), shows the answers side by side, and lets the user verify one answer with other agents or consolidate a group of answers into one. There is no server and no cloud API usage of its own; every answer comes from spawning a CLI in non-interactive mode.
+Magik Chat is an Electron + React desktop app that fans one prompt out to several locally installed CLI coding agents (`claude`, `codex`, `kimi`, `agy`), shows the answers side by side, and lets the user verify one answer with other agents or consolidate a group of answers into one. There is no server and no cloud API usage of its own; every answer comes from spawning a CLI in non-interactive mode.
 
 Main use case: cross-checking an answer or a completed task between different models.
 
@@ -50,7 +50,7 @@ vite.config.mts         React plugin + CSP injection (strict in build, relaxed f
 
 - **Provider invocation lives only in `buildCommand`** (agents.ts). Flags were verified against the CLI versions listed in README.md; when a CLI changes, fix it there and update the README table.
 - **Never spawn through a shell.** On Windows, npm installs `.cmd` shims; `resolveBin` unwraps them to `node <pkg>/bin/x.js` or the packaged `.exe` so prompts with quotes/newlines survive. The regex requires a `node_modules\` target on purpose (the shim also mentions `node.exe`).
-- **Prompt transport:** Claude and Codex get the prompt on stdin. Kimi, Antigravity, Copilot and OpenCode need it as an argument (`argvPrompt: true` in the catalog), which caps it at 30 000 characters; `runAgent` rejects longer prompts with a clear error.
+- **Prompt transport:** Claude and Codex get the prompt on stdin. Kimi and Antigravity need it as an argument (`argvPrompt: true` in the catalog), which caps it at 30 000 characters; `runAgent` rejects longer prompts with a clear error.
 - **Read-only mode** is enforced by CLI flags for every provider except Kimi (`-p` cannot be combined with `--plan`/`-y`), where a constraint sentence is prepended to the prompt. Keep the composer tooltip and README honest if this changes.
 - **Antigravity:** headless mode denies every permission prompt unless `--dangerously-skip-permissions` is set; `--mode plan` makes writes into plan artifacts. Base Gemini keys (`gemini-3.8-flash`) require `--effort`; keys with a `-low/-medium/-high` suffix must not get one.
 - **Kimi output** is parsed from `--output-format stream-json` (assistant lines); plain text mode prefixes bullets and echoes to stderr.

@@ -137,25 +137,6 @@ function buildCommand(req: SendRequest, settings: Settings, cwd: string): Comman
         ],
       };
     }
-    case 'copilot':
-      return {
-        args: [
-          '-p', prompt, '-s', '--no-color', '--no-auto-update', '--no-ask-user',
-          '--allow-all-tools', '--allow-all-urls',
-          ...(model ? ['--model', model] : []),
-          ...(full ? ['--allow-all-paths'] : ['--deny-tool', 'write', '--deny-tool', 'shell']),
-        ],
-      };
-    case 'opencode':
-      return {
-        args: [
-          'run', '--dir', cwd,
-          ...(model ? ['-m', model] : []),
-          ...(eff ? ['--variant', eff] : []),
-          ...(full ? ['--dangerously-skip-permissions'] : ['--agent', 'plan']),
-          prompt,
-        ],
-      };
     default:
       throw new Error(`Unknown provider: ${provider}`);
   }
