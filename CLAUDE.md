@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+Guide for AI coding agents working in this repository.
+
+## What this is
+
+Magik Chat is an Electron + React desktop app that fans one prompt out to several locally installed CLI coding agents (`claude`, `codex`, `kimi`, `agy`, `copilot`, `opencode`), shows the answers side by side, and lets the user verify one answer with other agents or consolidate a group of answers into one. There is no server and no cloud API usage of its own; every answer comes from spawning a CLI in non-interactive mode.
+
+Main use case: cross-checking an answer or a completed task between different models.
+
+## Commands
+
+```bash
+npm install
+npm run typecheck        # tsc for renderer (tsconfig.json) and main (tsconfig.electron.json)
+npm run build            # vite build -> dist/, tsc -> dist-electron/
+npm run dev              # vite on :5173 (strict port) + electron . --dev with devtools
+npm start                # build, then run the built app
+npm run dist             # electron-builder, portable win x64 -> release/
+```
+
+Always run `npm run typecheck && npm run build` before finishing a change. There is no automated test suite; verification is manual (see below).
+
+## Layout
+
+```
+electron/main.ts        BrowserWindow, navigation guards, IPC handlers (thin wiring only)
+electron/agents.ts      resolving CLIs on PATH, building per-provider argv, spawning, parsing output, cancel/timeout
+electron/store.ts       atomic JSON persistence under ~/.magik-chat/
+electron/preload.ts     contextBridge exposing ElectronAPI (typed in shared/types.ts)
+shared/types.ts         all types crossing the IPC boundary + Settings/UiState/Message
+shared/catalog.ts       PROVIDERS (provider -> models, efforts, notes), DEFAULT_SETTINGS, catalog helpers
+src/App.tsx             state, fan-out, verify/consolidate orchestration, persistence, layout
+src/components/         Roster (chips + two-level picker), MessageCard, Modals (Saved/Settings/Verify/Consolidate)
+src/lib/chat.ts         ids, markdown rendering (sanitised), per-agent history building, grouping, formatting
+src/styles.css          the only stylesheet; CSS variables at the top
+vite.config.mts         React plugin + CSP injection (strict in build, relaxed for HMR in dev)
+```
+
+`tsconfig.electron.json` has `rootDir: "."` so `shared/` compiles into `dist-electron/shared/`; the main entry is therefore `dist-electron/electron/main.js`.
+
+## Data flow
+
+1. Renderer builds one `SendRequest` per agent copy (`fanOut` in App.tsx): prompt (+ per-agent history when `Thread context` is on), cwd, tool mode, effort.
+2. `send-prompt` IPC -> `runAgent` in agents.ts builds the argv for the provider, spawns it (no shell), streams `agent-chunk` events (`stderr` text to append, `tick` = latest stdout line for the live ticker), then one `agent-done` with the parsed final content and stats, or `agent-error`.
+3. Messages are grouped by `groupId` (user prompt + N answers) in `groupMessages`; a group of finished answers gets a Consolidate button.
+4. Verify and Consolidate are just new groups with `kind: 'verify' | 'consolidate'` and a generated prompt; they never include chat history.
+
+## Conventions and gotchas
+
+- **Provider invocation lives only in `buildCommand`** (agents.ts). Flags were verified against the CLI versions listed in README.md; when a CLI changes, fix it there and update the README table.
+- **Never spawn through a shell.** On Windows, npm installs `.cmd` shims; `resolveBin` unwraps them to `node <pkg>/bin/x.js` or the packaged `.exe` so prompts with quotes/newlines survive. The regex requires a `node_modules\` target on purpose (the shim also mentions `node.exe`).
+- **Prompt transport:** Claude and Codex get the prompt on stdin. Kimi, Antigravity, Copilot and OpenCode need it as an argument (`argvPrompt: true` in the catalog), which caps it at 30 000 characters; `runAgent` rejects longer prompts with a clear error.
+- **Read-only mode** is enforced by CLI flags for every provider except Kimi (`-p` cannot be combined with `--plan`/`-y`), where a constraint sentence is prepended to the prompt. Keep the composer tooltip and README honest if this changes.
+- **Antigravity:** headless mode denies every permission prompt unless `--dangerously-skip-permissions` is set; `--mode plan` makes writes into plan artifacts. Base Gemini keys (`gemini-3.8-flash`) require `--effort`; keys with a `-low/-medium/-high` suffix must not get one.
+- **Kimi output** is parsed from `--output-format stream-json` (assistant lines); plain text mode prefixes bullets and echoes to stderr.
+- **Claude** runs with `--output-format json` (gives `total_cost_usd` and usage) and `--safe-mode` by default so it acts as a neutral verifier without the user's CLAUDE.md/hooks/MCP.
+- **Cancellation:** `cancelAgent` marks the id and kills the process tree (`taskkill /T /F` on Windows); the subsequent `close` event is swallowed so the renderer's "Cancelled" state is not overwritten. Timeouts reuse the same path.
+- **Renderer security:** the built page has a strict CSP (`script-src 'self'`), markdown is rendered with raw HTML escaped and only http(s)/mailto links allowed, and `main.ts` blocks in-app navigation (links open in the OS browser). Do not weaken these to "fix" a rendering issue.
+- **Performance:** `MessageCard` is memoised and renders markdown via `useMemo`; the 1 s ticker is only passed to pending cards; `patch` in App.tsx bails out when nothing changed. Keep new per-chunk work out of the render path.
+- **History/context:** `buildHistory` pairs each question with *this agent's* own answer, keeps pinned context first, and trims by turns then characters. Context is intentionally per agent so models do not see each other's answers unless the user pins one.
+- **Persistence:** everything is JSON under `~/.magik-chat/` via `store.ts` (atomic rename writes). Settings are merged over `DEFAULT_SETTINGS`, so adding a setting only needs a default in `shared/catalog.ts` plus a field in the Settings modal. History is trimmed before saving (last 600 messages, stderr tails).
+- Style: TypeScript strict, 2-space indent, single quotes, semicolons, functional React with hooks, no state library. Keep comments for the non-obvious (why, not what).
+
+## Adding a provider or model
+
+- Model only: add `{ key, name }` to the provider in `shared/catalog.ts` (key = what the CLI's model flag accepts). Users can also override lists in Settings.
+- New provider: add a `ProviderDef` to `PROVIDERS` (key, name, bin, colour, models, `efforts` if the CLI has a per-run flag, `argvPrompt` if the prompt must go on the command line, `note` for caveats), then a `case` in `buildCommand` and, if the CLI's stdout needs parsing, a branch in `finalize`. Probe the CLI first: run it by hand with a trivial prompt in read-only and full mode, and check how it reports tokens.
+
+## Manual verification checklist
+
+Launch with `npx electron . --remote-debugging-port=9333` after `npm run build` (or `npm run dev`) and check:
+
+1. Picker lists providers with installed/not-installed state; adding a model creates a chip; effort selection on chip and in picker shows up in the card title as `(effort)`.
+2. Send one prompt to at least two providers with the working directory set to this repo: both answer, cards show duration and (Claude/Codex) tokens.
+3. Cancel one running card: it stays "Cancelled" after the process exits.
+4. Verify one answer with another agent; Consolidate a finished group.
+5. Restart the app: roster, cwd, mode and history come back.
