@@ -1,5 +1,18 @@
+# Dependencies and build output
 node_modules
 dist
 dist-electron
 release
 *.log
+
+# Local environment and secrets
+.env
+.env.*
+
+# App data (normally ~/.magik-chat) and local agent settings
+.magik-chat/
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,7 +1,17 @@
 {
   "name": "magik-chat",
   "version": "2.0.0",
-  "description": "Desktop chat for fanning one prompt out to several local CLI coding agents and comparing, verifying and consolidating their answers",
+  "description": "Desktop app that sends one prompt to several AI coding-agent CLIs (Claude Code, Codex, Kimi, Antigravity) and lets other agents verify or merge their answers",
+  "license": "MIT",
+  "author": "Mariusz Peplinski",
+  "homepage": "https://github.com/mariusz-peplinski/magik-chat#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mariusz-peplinski/magik-chat.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mariusz-peplinski/magik-chat/issues"
+  },
   "main": "dist-electron/electron/main.js",
   "private": true,
   "scripts": {
