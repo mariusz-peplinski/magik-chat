@@ -368,7 +368,7 @@ export default function App() {
             />
             <div className="mg-composer__bar">
               <div className="mg-composer__options">
-                <div ref={modeRef} className="mg-seg" role="radiogroup" aria-label="Tool mode"
+                <div ref={modeRef} className="mg-seg mg-seg--xs" role="radiogroup" aria-label="Tool mode"
                   title="Read-only: agents may read files and search the web but not edit or run commands. Full: agents may edit files and run commands without asking.">
                   <label className="mg-seg__item">
                     <input type="radio" name="tool-mode" checked={toolMode === 'readonly'} onChange={() => setToolMode('readonly')} />

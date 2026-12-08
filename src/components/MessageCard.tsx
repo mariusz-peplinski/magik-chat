@@ -40,15 +40,11 @@ export const MessageCard = memo(function MessageCard({ msg, catalog, now, index,
   return (
     <article ref={ref} className={`mg-card mg-card--raised mc-card mc-card--${msg.kind}${pending ? ' mc-card--pending' : ''}`}>
       <header className="mg-card__head">
-        <h3 className="mg-card__title mc-card__title">
-          <ProviderTag provider={provider} label={
-            <>
-              <span className="mc-card__name">{agentLabel(catalog, msg.provider, msg.model, msg.effort)}</span>
-              {index ? <span className="mc-card__index">#{index}</span> : null}
-            </>
-          } />
+        <h3 className="mg-card__title">
+          <ProviderTag inline provider={provider} label={agentLabel(catalog, msg.provider, msg.model, msg.effort)} />
+          {index ? <> <span className="mg-count mg-count--plain">#{index}</span></> : null}
         </h3>
-        <span className="mg-card__meta"><span className="mg-mono">{pending ? elapsed : formatStats(msg)}</span></span>
+        <span className="mg-card__meta mg-card__meta--mono">{pending ? elapsed : formatStats(msg)}</span>
       </header>
 
       <div className="mg-card__body mc-card__body">

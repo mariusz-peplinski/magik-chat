@@ -16,7 +16,8 @@ interface ModalProps {
 /**
  * A Magik dialog opened as a modal while mounted. Escape, a click on the backdrop and buttons with
  * `data-mg-close` close it (magik.js fades it out first); the dialog's own `close` event then tells
- * the parent. The footer sits outside the scrolling body so it stays in view.
+ * the parent. The footer sits outside the scrolling body so it stays in view. magik.js focuses
+ * `[data-mg-autofocus]` on open, else the first control.
  */
 export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -118,7 +119,7 @@ export function SavedModal({ saved, catalog, onDelete, onClose }: {
         <article key={s.id} className="mg-card">
           <header className="mg-card__head">
             <h3 className="mg-card__title">{agentLabel(catalog, s.provider, s.model)}</h3>
-            <span className="mg-card__meta"><span className="mg-mono">{new Date(s.timestamp).toLocaleString()}</span></span>
+            <span className="mg-card__meta mg-card__meta--mono">{new Date(s.timestamp).toLocaleString()}</span>
           </header>
           <div className="mg-card__body mc-saved__text">{s.content}</div>
           <footer className="mg-card__actions">
@@ -204,7 +205,7 @@ export function SettingsModal({ settings, catalog, onSave, onClose }: {
 
       <Field htmlFor={`${id}-catalog`}
         label={<>Model catalog overrides <span className="mc-label-note">(JSON: provider key → list of {'{key, name}'}; empty = built-in defaults)</span></>}>
-        <textarea id={`${id}-catalog`} className="mg-input mg-input--textarea mc-input--mono" rows={6} value={catalogText}
+        <textarea id={`${id}-catalog`} className="mg-input mg-input--textarea mg-mono mc-input--mono" rows={6} value={catalogText}
           placeholder={example} aria-invalid={catalogError ? true : undefined}
           onChange={(e) => { setCatalogText(e.target.value); setCatalogError(''); }} />
         {catalogError && (
@@ -252,7 +253,7 @@ export function VerifyModal({ target, catalog, available, roster, prompt, onRun,
         <Excerpt text={prompt} max={300} />
       </Field>
       <Field label="Additional focus (optional)" htmlFor={`${id}-focus`}>
-        <textarea id={`${id}-focus`} className="mg-input mg-input--textarea" rows={2} value={focus}
+        <textarea id={`${id}-focus`} className="mg-input mg-input--textarea" rows={2} value={focus} data-mg-autofocus=""
           onChange={(e) => setFocus(e.target.value)} placeholder="e.g. check the code examples actually compile" />
       </Field>
     </Modal>
@@ -295,7 +296,7 @@ export function ConsolidateModal({ question, answers, catalog, available, initia
         <textarea id={`${id}-tpl`} className="mg-input mg-input--textarea" rows={4} value={tpl} onChange={(e) => setTpl(e.target.value)} />
       </Field>
       <Field label="Additional focus (optional)" htmlFor={`${id}-focus`}>
-        <textarea id={`${id}-focus`} className="mg-input mg-input--textarea" rows={2} value={focus}
+        <textarea id={`${id}-focus`} className="mg-input mg-input--textarea" rows={2} value={focus} data-mg-autofocus=""
           onChange={(e) => setFocus(e.target.value)} placeholder="e.g. focus on security implications" />
       </Field>
     </Modal>
