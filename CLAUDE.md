@@ -33,9 +33,15 @@ shared/catalog.ts       PROVIDERS (provider -> models, efforts, notes), DEFAULT_
 src/App.tsx             state, fan-out, verify/consolidate orchestration, persistence, layout
 src/components/         Roster (chips + two-level picker), MessageCard, Modals (Saved/Settings/Verify/Consolidate)
 src/lib/chat.ts         ids, markdown rendering (sanitised), per-agent history building, grouping, formatting
-src/styles.css          the only stylesheet; CSS variables at the top
-vite.config.mts         React plugin + CSP injection (strict in build, relaxed for HMR in dev)
+src/lib/magik.ts        typed access to magik.js (`Magik.init` for spinners/ASCII, `Magik.dialog.open`)
+src/styles.css          app layout on top of magik-design-system (mc-* classes, tokens only, no colours)
+dev/                    dev-server only: preload mock (mock-electron-api.ts) and sample conversations
+vite.config.mts         React plugin + CSP injection (strict in build, relaxed for HMR in dev) + dev mock
 ```
+
+**Styling** comes from the Magik Design System (`magik-design-system`, a GitHub dependency): `src/main.tsx` imports `magik-design-system/magik.css` (fonts, `--mg-*` tokens, `.mg-*` components) and `magik.js`; `index.html` has `class="mg"`. Use the library's components and tokens first and keep `src/styles.css` to layout and the parts the library has no component for (roster chips, picker, answer cards, markdown). No literal colours, no shadows or gradients; the accent is only for focus and the `^` caret. Its docs live in the package's `AGENTS.md`.
+
+**Renderer without Electron:** `npx vite` and open http://localhost:5173 in a browser. The Vite plugin injects `dev/mock-electron-api.ts` (serve only, never in `vite build`), which fakes the preload API with in-memory data: `?scenario=empty|answers|consolidated|thread|errors|load-error`, `&saved=1`, `&missing=kimi,agy`, `&hold=1` (runs never finish), `&theme=light`. Sends get a canned reply after a few seconds.
 
 `tsconfig.electron.json` has `rootDir: "."` so `shared/` compiles into `dist-electron/shared/`; the main entry is therefore `dist-electron/electron/main.js`.
 
@@ -65,7 +71,7 @@ vite.config.mts         React plugin + CSP injection (strict in build, relaxed f
 ## Adding a provider or model
 
 - Model only: add `{ key, name }` to the provider in `shared/catalog.ts` (key = what the CLI's model flag accepts). Users can also override lists in Settings.
-- New provider: add a `ProviderDef` to `PROVIDERS` (key, name, bin, colour, models, `efforts` if the CLI has a per-run flag, `argvPrompt` if the prompt must go on the command line, `note` for caveats), then a `case` in `buildCommand` and, if the CLI's stdout needs parsing, a branch in `finalize`. Probe the CLI first: run it by hand with a trivial prompt in read-only and full mode, and check how it reports tokens.
+- New provider: add a `ProviderDef` to `PROVIDERS` (key, name, bin, `color` as a Magik tag colour name such as `'orange'`, models, `efforts` if the CLI has a per-run flag, `argvPrompt` if the prompt must go on the command line, `note` for caveats), then a `case` in `buildCommand` and, if the CLI's stdout needs parsing, a branch in `finalize`. Probe the CLI first: run it by hand with a trivial prompt in read-only and full mode, and check how it reports tokens.
 
 ## Manual verification checklist
 

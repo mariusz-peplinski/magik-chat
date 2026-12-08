@@ -24,8 +24,20 @@ const csp = (dev: boolean): Plugin => ({
   }),
 });
 
+// Dev server only: loads dev/mock-electron-api.ts before the app, a stand-in for the Electron
+// preload so the renderer also runs in a plain browser. It steps aside when the real bridge exists.
+const devPreloadMock = (): Plugin => ({
+  name: 'dev-preload-mock',
+  apply: 'serve',
+  transformIndexHtml: () => [{
+    tag: 'script',
+    attrs: { type: 'module', src: '/dev/mock-electron-api.ts' },
+    injectTo: 'head',
+  }],
+});
+
 export default defineConfig(({ command }) => ({
-  plugins: [react(), csp(command === 'serve')],
+  plugins: [react(), csp(command === 'serve'), devPreloadMock()],
   base: './',
   server: { port: 5173, strictPort: true },
   build: { outDir: 'dist', target: 'chrome130' },
