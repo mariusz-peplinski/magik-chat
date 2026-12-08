@@ -16,8 +16,8 @@ interface ModalProps {
 /**
  * A Magik dialog opened as a modal while mounted. Escape, a click on the backdrop and buttons with
  * `data-mg-close` close it (magik.js fades it out first); the dialog's own `close` event then tells
- * the parent. The footer sits outside the scrolling body so it stays in view. magik.js focuses
- * `[data-mg-autofocus]` on open, else the first control.
+ * the parent. The footer sits outside the scrolling body so it stays in view. On open magik.js
+ * focuses `[data-mg-autofocus]`, else the first text field, else the `data-mg-close` button.
  */
 export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,13 +29,8 @@ export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
     const d = ref.current;
     if (!d) return;
     if (!d.open) {
-      if (window.Magik) {
-        window.Magik.dialog.open(d);
-        // magik.js focuses [data-mg-autofocus] without preventScroll; in a short window that scrolls
-        // the body down to the last field, so bring the title and the first fields back into view
-        const body = d.querySelector('.mg-dialog__body');
-        if (body) body.scrollTop = 0;
-      } else d.showModal();
+      if (window.Magik) window.Magik.dialog.open(d);
+      else d.showModal();
     }
     const closed = () => onCloseRef.current();
     d.addEventListener('close', closed);
@@ -210,7 +205,7 @@ export function SettingsModal({ settings, catalog, onSave, onClose }: {
 
       <Field htmlFor={`${id}-catalog`}
         label={<>Model catalog overrides <span className="mc-label-note">(JSON: provider key → list of {'{key, name}'}; empty = built-in defaults)</span></>}>
-        <textarea id={`${id}-catalog`} className="mg-input mg-input--textarea mg-mono mc-input--mono" rows={6} value={catalogText}
+        <textarea id={`${id}-catalog`} className="mg-input mg-input--textarea mg-input--mono" rows={6} value={catalogText}
           placeholder={example} aria-invalid={catalogError ? true : undefined}
           onChange={(e) => { setCatalogText(e.target.value); setCatalogError(''); }} />
         {catalogError && (
@@ -258,7 +253,7 @@ export function VerifyModal({ target, catalog, available, roster, prompt, onRun,
         <Excerpt text={prompt} max={300} />
       </Field>
       <Field label="Additional focus (optional)" htmlFor={`${id}-focus`}>
-        <textarea id={`${id}-focus`} className="mg-input mg-input--textarea" rows={2} value={focus} data-mg-autofocus=""
+        <textarea id={`${id}-focus`} className="mg-input mg-input--textarea" rows={2} value={focus}
           onChange={(e) => setFocus(e.target.value)} placeholder="e.g. check the code examples actually compile" />
       </Field>
     </Modal>

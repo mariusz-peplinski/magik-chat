@@ -42,12 +42,11 @@ body { overflow: hidden; }
 .mc-chip__model { color: var(--mg-ink-2); }
 .mg-chip[aria-disabled="true"] .mc-chip__model { color: inherit; }
 
-/* ---- agent picker: the library's split menu (providers | effort and models), opened by React;
-   a fixed width so hovering providers does not resize it ---- */
-.mc-picker-wrap { position: relative; }
-.mc-picker { width: 556px; max-width: calc(100vw - 24px); }
-.mc-picker__missing { color: var(--mg-mute); font: var(--mg-weight-regular) var(--mg-text-micro) / 1 var(--mg-font-sans); }
-/* aligned with the pane label and the item text, after the caret column */
+/* ---- agent picker: the library's split menu (providers | effort and models); one width for every
+   provider, so hovering them does not resize it ---- */
+.mc-picker { --mg-menu-split-w: 556px; }
+/* the effort control and the provider note: not menu items, aligned with the pane label and the
+   item text, after the caret column */
 .mc-picker__efforts,
 .mc-picker__note { margin: 0; padding: 2px 10px 8px 25px; }
 
@@ -104,8 +103,6 @@ body { overflow: hidden; }
 .mc-dialog__content { display: grid; gap: 18px; margin-top: 8px; }
 .mc-label-note { color: var(--mg-mute); font-weight: var(--mg-weight-regular); }
 .mc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-/* with .mg-mono (family): the mono text size, which .mg-mono leaves to the input */
-.mc-input--mono { font-size: var(--mg-text-mono); }
 .mc-excerpt {
   max-height: 120px;
   overflow: auto;
