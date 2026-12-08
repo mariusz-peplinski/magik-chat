@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Effort, ProviderDef, RosterEntry } from '../../shared/types';
 
 interface Props {
@@ -14,19 +14,27 @@ const MAX_COUNT = 6;
 const sameAgent = (a: RosterEntry, b: RosterEntry) =>
   a.provider === b.provider && a.model === b.model && (a.effort ?? 'default') === (b.effort ?? 'default');
 
+/** Provider name with its category square (Magik tag in the provider's palette colour). */
+export function ProviderTag({ provider, label, className }: { provider?: ProviderDef; label: React.ReactNode; className?: string }) {
+  return <span className={`mg-tag${provider ? ` mg-tag--${provider.color}` : ''}${className ? ` ${className}` : ''}`}>{label}</span>;
+}
+
 /** Effort chooser shown on chips and in the picker for providers that support it. */
-export function EffortSelect({ efforts, value, onChange, className }: {
+export function EffortSelect({ efforts, value, onChange, small }: {
   efforts?: Effort[];
   value?: Effort;
   onChange: (e: Effort) => void;
-  className?: string;
+  small?: boolean;
 }) {
   if (!efforts?.length) return null;
   return (
-    <select className={className} value={value ?? 'default'} onChange={(e) => onChange(e.target.value)} title="Reasoning effort">
-      <option value="default">auto</option>
-      {efforts.map((e) => <option key={e} value={e}>{e}</option>)}
-    </select>
+    <div className={`mg-select${small ? ' mg-select--sm' : ''}`}>
+      <select className={`mg-input${small ? ' mg-input--sm' : ''}`} value={value ?? 'default'}
+        onChange={(e) => onChange(e.target.value)} title="Reasoning effort" aria-label="Reasoning effort">
+        <option value="default">auto</option>
+        {efforts.map((e) => <option key={e} value={e}>{e}</option>)}
+      </select>
+    </div>
   );
 }
 
@@ -35,14 +43,22 @@ export function Roster({ roster, catalog, available, onChange, compact }: Props)
   const [open, setOpen] = useState(false);
   const [provider, setProvider] = useState<string>('');
   const [effort, setEffort] = useState<Effort>('default');
-  const [alignRight, setAlignRight] = useState(false);
+  const [shift, setShift] = useState(0);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const effortName = useId();
 
-  const toggle = () => {
-    const rect = pickerRef.current?.getBoundingClientRect();
-    setAlignRight(!!rect && rect.left + 540 > window.innerWidth);
-    setOpen((o) => !o);
-  };
+  const toggle = () => setOpen((o) => !o);
+
+  // Open under the button and slide left only as far as needed to stay inside the window, or
+  // inside the dialog that clips it (offsetWidth, because the opening animation scales the list).
+  useLayoutEffect(() => {
+    const wrap = pickerRef.current, list = listRef.current;
+    if (!open || !wrap || !list) return;
+    const box = wrap.closest('dialog')?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+    const left = wrap.getBoundingClientRect().left, margin = 12;
+    setShift(Math.max(box.left + margin - left, Math.min(0, box.right - margin - (left + list.offsetWidth))));
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -83,7 +99,7 @@ export function Roster({ roster, catalog, available, onChange, compact }: Props)
   const pickEffort = current.efforts?.includes(effort) ? effort : 'default';
 
   return (
-    <div className={`roster${compact ? ' roster-compact' : ''}`}>
+    <div className={`mc-roster${compact ? ' mc-roster--compact' : ''}`}>
       {roster.map((r, i) => {
         const p = catalog.find((x) => x.key === r.provider);
         const m = p?.models.find((x) => x.key === r.model);
@@ -91,65 +107,80 @@ export function Roster({ roster, catalog, available, onChange, compact }: Props)
         return (
           <div
             key={`${r.provider}/${r.model}/${r.effort ?? 'default'}`}
-            className={`chip${missing ? ' chip-missing' : ''}`}
-            style={{ '--chip': p?.color ?? '#71717a' } as React.CSSProperties}
+            className={`mc-chip${missing ? ' mc-chip--missing' : ''}`}
             title={missing ? `${p?.bin ?? r.provider} is not installed` : `${p?.name} · ${r.model || 'default model'}`}
           >
-            <span className="chip-dot" />
-            <span className="chip-name">{p?.name ?? r.provider}</span>
-            <span className="chip-model">{m?.name ?? r.model ?? 'default'}</span>
-            <EffortSelect className="chip-effort" efforts={p?.efforts} value={r.effort} onChange={(e) => update(i, { effort: e })} />
-            <span className="chip-count">
-              <button onClick={() => update(i, { count: Math.max(1, r.count - 1) })} disabled={r.count <= 1}>−</button>
+            <ProviderTag provider={p} label={p?.name ?? r.provider} />
+            <span className="mc-chip__model">{m?.name ?? r.model ?? 'default'}</span>
+            <EffortSelect small efforts={p?.efforts} value={r.effort} onChange={(e) => update(i, { effort: e })} />
+            <span className="mc-chip__count">
+              <button className="mg-btn mg-btn--ghost mg-btn--sm mg-btn--icon" aria-label="One copy fewer"
+                onClick={() => update(i, { count: Math.max(1, r.count - 1) })} disabled={r.count <= 1}>
+                <span className="mg-btn__glyph" aria-hidden="true">−</span>
+              </button>
               ×{r.count}
-              <button onClick={() => update(i, { count: Math.min(MAX_COUNT, r.count + 1) })} disabled={r.count >= MAX_COUNT}>+</button>
+              <button className="mg-btn mg-btn--ghost mg-btn--sm mg-btn--icon" aria-label="One copy more"
+                onClick={() => update(i, { count: Math.min(MAX_COUNT, r.count + 1) })} disabled={r.count >= MAX_COUNT}>
+                <span className="mg-btn__glyph" aria-hidden="true">+</span>
+              </button>
             </span>
-            <button className="chip-x" onClick={() => onChange(roster.filter((_, j) => j !== i))} title="Remove">×</button>
+            <button className="mg-btn mg-btn--ghost mg-btn--sm mg-btn--icon" aria-label="Remove" title="Remove"
+              onClick={() => onChange(roster.filter((_, j) => j !== i))}>
+              <span className="mg-btn__glyph" aria-hidden="true">×</span>
+            </button>
           </div>
         );
       })}
 
-      <div className="picker-wrap" ref={pickerRef}>
-        <button className="btn btn-ghost" onClick={toggle}>+ Agent</button>
+      <div className="mc-picker-wrap" ref={pickerRef}>
+        <button className="mg-btn mg-btn--secondary mg-btn--sm" onClick={toggle} aria-expanded={open}>
+          <span className="mg-btn__glyph" aria-hidden="true">+</span>Agent
+        </button>
         {open && (
-          <div className={`picker${alignRight ? ' picker-right' : ''}`}>
-            <div className="picker-providers">
+          <div ref={listRef} className="mg-menu__list mc-picker" style={{ left: shift }}>
+            <div className="mc-picker__providers">
               {catalog.map((p) => (
                 <button
                   key={p.key}
-                  className={`picker-provider${current.key === p.key ? ' active' : ''}${available[p.key] ? '' : ' missing'}`}
-                  style={{ '--chip': p.color } as React.CSSProperties}
+                  className="mg-menu__item mc-picker__provider"
+                  aria-current={current.key === p.key ? 'true' : undefined}
                   onMouseEnter={() => setProvider(p.key)}
                   onClick={() => setProvider(p.key)}
                   title={available[p.key] ?? `${p.bin} not found on PATH`}
                 >
-                  <span className="chip-dot" />
-                  {p.name}
-                  {!available[p.key] && <span className="picker-missing">not installed</span>}
+                  <ProviderTag provider={p} label={p.name} />
+                  {!available[p.key] && <span className="mc-picker__missing">not installed</span>}
                 </button>
               ))}
-              <div className="picker-sep" />
-              <button className="picker-provider" onClick={oneOfEach}>⚡ One of each</button>
+              <span className="mg-menu__sep" role="separator" />
+              <button className="mg-menu__item" onClick={oneOfEach}><span>One of each</span></button>
             </div>
-            <div className="picker-models">
+            <div className="mc-picker__models">
               {current.efforts?.length ? (
-                <div className="picker-efforts">
-                  <span>Effort</span>
-                  {['default', ...current.efforts].map((e) => (
-                    <button key={e} className={pickEffort === e ? 'active' : ''} onClick={() => setEffort(e)}>{e === 'default' ? 'auto' : e}</button>
-                  ))}
+                <div className="mc-picker__efforts">
+                  <span className="mg-label">Effort</span>
+                  {/* React sets `checked` as a property, which Magik's sliding indicator does not see:
+                      keep the CSS-only segment box. */}
+                  <div className="mg-seg" role="radiogroup" aria-label="Effort" data-mg-indicator="off">
+                    {['default', ...current.efforts].map((e) => (
+                      <label key={e} className="mg-seg__item">
+                        <input type="radio" name={effortName} checked={pickEffort === e} onChange={() => setEffort(e)} />
+                        <span className="mg-seg__label">{e === 'default' ? 'auto' : e}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               ) : null}
-              {current.note && <div className="picker-note">{current.note}</div>}
+              {current.note && <p className="mg-hint mc-picker__note">{current.note}</p>}
               {current.models.map((m) => (
                 <button
                   key={m.key}
-                  className="picker-model"
+                  className="mg-menu__item"
                   disabled={!available[current.key]}
                   onClick={() => add({ provider: current.key, model: m.key, count: 1, effort: pickEffort === 'default' ? undefined : pickEffort })}
                 >
                   <span>{m.name}</span>
-                  <code>{m.key || 'default'}</code>
+                  <code className="mc-picker__key">{m.key || 'default'}</code>
                 </button>
               ))}
             </div>

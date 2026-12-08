@@ -9,11 +9,14 @@ export interface ModelDef {
   name: string;
 }
 
+/** Category colours of the Magik Design System palette (rendered as `mg-tag--<colour>`). */
+export type TagColor = 'red' | 'orange' | 'yellow' | 'green' | 'cyan' | 'blue' | 'violet';
+
 export interface ProviderDef {
   key: string;
   name: string;
   bin: string;
-  color: string;
+  color: TagColor;
   models: ModelDef[];
   /** Effort levels the CLI accepts (empty/undefined = no effort control). */
   efforts?: Effort[];

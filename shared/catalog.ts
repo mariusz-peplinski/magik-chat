@@ -7,7 +7,7 @@ export const PROVIDERS: ProviderDef[] = [
     key: 'claude',
     name: 'Claude',
     bin: 'claude',
-    color: '#d97706',
+    color: 'orange',
     efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
     models: [
       { key: 'fable', name: 'Fable 5.1' },
@@ -20,7 +20,7 @@ export const PROVIDERS: ProviderDef[] = [
     key: 'codex',
     name: 'Codex',
     bin: 'codex',
-    color: '#10b981',
+    color: 'green',
     efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
     models: [
       { key: 'gpt-6-astra', name: 'GPT-6 Astra' },
@@ -35,7 +35,7 @@ export const PROVIDERS: ProviderDef[] = [
     key: 'kimi',
     name: 'Kimi',
     bin: 'kimi',
-    color: '#3b82f6',
+    color: 'blue',
     argvPrompt: true,
     note: 'Thinking is controlled by default_thinking in ~/.kimi/config.toml; the CLI has no per-run effort flag. Read-only mode is enforced only via the prompt (-p cannot be combined with --plan).',
     models: [
@@ -49,7 +49,7 @@ export const PROVIDERS: ProviderDef[] = [
     key: 'agy',
     name: 'Antigravity',
     bin: 'agy',
-    color: '#8b5cf6',
+    color: 'violet',
     argvPrompt: true,
     efforts: ['low', 'medium', 'high'],
     note: 'Effort picks the -low/-medium/-high variant of Gemini models (see `agy models`).',

@@ -1,3 +1,5 @@
+import 'magik-design-system/magik.css';
+import 'magik-design-system';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
