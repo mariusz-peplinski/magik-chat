@@ -29,8 +29,13 @@ export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
     const d = ref.current;
     if (!d) return;
     if (!d.open) {
-      if (window.Magik) window.Magik.dialog.open(d);
-      else d.showModal();
+      if (window.Magik) {
+        window.Magik.dialog.open(d);
+        // magik.js focuses [data-mg-autofocus] without preventScroll; in a short window that scrolls
+        // the body down to the last field, so bring the title and the first fields back into view
+        const body = d.querySelector('.mg-dialog__body');
+        if (body) body.scrollTop = 0;
+      } else d.showModal();
     }
     const closed = () => onCloseRef.current();
     d.addEventListener('close', closed);
