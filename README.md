@@ -49,7 +49,7 @@ npm start
 
 ## Usage
 
-1. Pick the agents. `+ Agent` opens a picker with providers on the left and models on the right. If the provider has effort levels, choose one before clicking the model (`auto` keeps the CLI's default). Each chip in the roster has its own effort selector and a `×N` stepper for up to six copies. `One of each` adds the first model of every installed provider that isn't in the roster yet.
+1. Pick the agents. `+ Agent` opens a picker with providers on the left and models on the right. If the provider has effort levels, choose one before clicking the model (`auto` keeps the CLI's default). Each chip in the roster has its own effort selector and a `− N +` stepper for up to six copies. `One of each` adds the first model of every installed provider that isn't in the roster yet.
 
    ![The roster picker with Codex selected](docs/screenshots/roster-picker.png)
 
