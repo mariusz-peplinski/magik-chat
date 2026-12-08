@@ -5,7 +5,6 @@ import type {
 } from '../shared/types';
 import { DEFAULT_SETTINGS, agentLabel, resolveCatalog } from '../shared/catalog';
 import { buildHistory, groupMessages, newId } from './lib/chat';
-import { magikInit } from './lib/magik';
 import { Roster } from './components/Roster';
 import { MessageCard } from './components/MessageCard';
 import { ConsolidateModal, SavedModal, SettingsModal, VerifyModal } from './components/Modals';
@@ -44,8 +43,8 @@ export default function App() {
   const [consolidateGroup, setConsolidateGroup] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const emptyRef = useRef<HTMLDivElement>(null);
+  const modeRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
@@ -137,8 +136,14 @@ export default function App() {
   // The empty state's ASCII figure is drawn by magik.js.
   const isEmpty = items.length === 0;
   useEffect(() => {
-    if (isEmpty) magikInit(emptyRef.current);
+    if (isEmpty && emptyRef.current) window.Magik?.init(emptyRef.current);
   }, [isEmpty]);
+
+  // The saved tool mode arrives after mount as a `checked` property, which magik.js cannot observe:
+  // re-measure the segment's sliding indicator.
+  useEffect(() => {
+    if (modeRef.current) window.Magik?.refresh(modeRef.current);
+  }, [toolMode]);
 
   // --- Sending ---------------------------------------------------------------
 
@@ -176,7 +181,6 @@ export default function App() {
     if (!text || rosterSize === 0) return;
     fanOut('chat', text, text, roster, includeContext);
     setInput('');
-    if (inputRef.current) inputRef.current.style.height = 'auto';
   };
 
   const cancel = useCallback((id: string) => {
@@ -260,11 +264,6 @@ export default function App() {
     }
   };
 
-  const autosize = (el: HTMLTextAreaElement) => {
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
-  };
-
   // --- Render ----------------------------------------------------------------
 
   return (
@@ -272,14 +271,14 @@ export default function App() {
       <header className="mc-top">
         <h1 className="mg-wordmark mc-top__title"><span className="mg-caret" aria-hidden="true">^</span>Magik Chat</h1>
         <div className="mc-top__tools">
-          <button className="mg-btn mg-btn--ghost mg-btn--sm" onClick={newThread} title="Start a fresh context (previous messages are not sent along)">
+          <button type="button" className="mg-btn mg-btn--ghost mg-btn--sm" onClick={newThread} title="Start a fresh context (previous messages are not sent along)">
             <span className="mg-btn__glyph" aria-hidden="true">+</span>Thread
           </button>
-          <button className="mg-btn mg-btn--ghost mg-btn--sm" onClick={() => setShowSaved(true)}>
+          <button type="button" className="mg-btn mg-btn--ghost mg-btn--sm" onClick={() => setShowSaved(true)}>
             Saved <span className="mg-count">{saved.length}</span>
           </button>
-          <button className="mg-btn mg-btn--ghost mg-btn--sm" onClick={() => setShowSettings(true)}>Settings</button>
-          <button className="mg-btn mg-btn--ghost mg-btn--sm" onClick={clearChat} title="Clear chat">Clear</button>
+          <button type="button" className="mg-btn mg-btn--ghost mg-btn--sm" onClick={() => setShowSettings(true)}>Settings</button>
+          <button type="button" className="mg-btn mg-btn--ghost mg-btn--sm" onClick={clearChat} title="Clear chat">Clear</button>
         </div>
         <Roster roster={roster} catalog={catalog} available={available} onChange={setRoster} />
       </header>
@@ -330,9 +329,9 @@ export default function App() {
             return (
               <section key={group.id} className={`mc-group mc-group--${group.user?.kind ?? 'chat'}`}>
                 {group.user && (
-                  <div className="mc-prompt">
-                    <div className="mg-text-label">{group.user.kind === 'chat' ? 'You' : group.user.kind}</div>
-                    <div className="mc-prompt__text">{group.user.content}</div>
+                  <div className="mg-msg mg-msg--user mc-prompt">
+                    <span className="mg-msg__label">{group.user.kind === 'chat' ? 'You' : group.user.kind}</span>
+                    <div className="mg-msg__body mc-prompt__text">{group.user.content}</div>
                   </div>
                 )}
                 <div className={`mc-answers${group.answers.length > 1 ? ' mc-answers--grid' : ''}`}>
@@ -347,7 +346,7 @@ export default function App() {
                 </div>
                 {done.length > 1 && done.length === group.answers.length && group.user?.kind !== 'consolidate' && (
                   <div className="mc-group__actions">
-                    <button className="mg-btn mg-btn--secondary mg-btn--sm" onClick={() => setConsolidateGroup(group.id)}>Consolidate {done.length} answers</button>
+                    <button type="button" className="mg-btn mg-btn--secondary mg-btn--sm" onClick={() => setConsolidateGroup(group.id)}>Consolidate {done.length} answers</button>
                   </div>
                 )}
               </section>
@@ -357,51 +356,51 @@ export default function App() {
         </main>
 
         <footer className="mc-composer">
-          <div className="mc-composer__opts">
-            {/* React sets `checked` as a property, which Magik's sliding indicator does not see
-                (the saved mode arrives after mount): keep the CSS-only segment box. */}
-            <div className="mg-seg" role="radiogroup" aria-label="Tool mode" data-mg-indicator="off"
-              title="Read-only: agents may read files and search the web but not edit or run commands. Full: agents may edit files and run commands without asking.">
-              <label className="mg-seg__item">
-                <input type="radio" name="tool-mode" checked={toolMode === 'readonly'} onChange={() => setToolMode('readonly')} />
-                <span className="mg-seg__label">Read-only + web</span>
-              </label>
-              <label className="mg-seg__item">
-                <input type="radio" name="tool-mode" checked={toolMode === 'full'} onChange={() => setToolMode('full')} />
-                <span className="mg-seg__label">Full access</span>
-              </label>
-            </div>
-            <label className="mg-check" title="Send previous turns of this thread along with the prompt">
-              <input type="checkbox" checked={includeContext} onChange={(e) => setIncludeContext(e.target.checked)} />
-              <span className="mg-check__box" aria-hidden="true" />
-              Thread context
-            </label>
-            <label className="mc-dir">
-              Dir
-              <input className="mg-input mg-input--sm" value={cwd} onChange={(e) => setCwd(e.target.value)} placeholder={api.platform === 'win32' ? 'C:\\path\\to\\project (default: home)' : '/path/to/project (default: home)'} />
-              <button className="mg-btn mg-btn--secondary mg-btn--sm mg-btn--icon" onClick={pickDir} title="Choose folder" aria-label="Choose folder">
-                <span className="mg-btn__glyph" aria-hidden="true">…</span>
-              </button>
-            </label>
-            {pendingCount > 0 && (
-              <button className="mg-btn mg-btn--danger mg-btn--sm" onClick={cancelAll}>
-                <span className="mg-btn__glyph" aria-hidden="true">×</span>Stop all ({pendingCount})
-              </button>
-            )}
-          </div>
-          <div className="mc-composer__row">
+          <div className="mg-composer">
             <textarea
-              ref={inputRef}
-              className="mg-input mg-input--textarea mc-composer__input"
+              className="mg-composer__input"
               value={input}
-              rows={1}
+              rows={2}
+              aria-label="Prompt"
               placeholder={rosterSize ? `Ask ${rosterSize} agent${rosterSize === 1 ? '' : 's'}… (Enter to send, Shift+Enter for newline)` : 'Add at least one agent to the roster'}
-              onChange={(e) => { setInput(e.target.value); autosize(e.target); }}
+              onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
             />
-            <button className="mg-btn mg-btn--primary mc-send" onClick={send} disabled={!input.trim() || rosterSize === 0}>
-              Send{rosterSize > 1 ? ` ×${rosterSize}` : ''}
-            </button>
+            <div className="mg-composer__bar">
+              <div className="mg-composer__options">
+                <div ref={modeRef} className="mg-seg" role="radiogroup" aria-label="Tool mode"
+                  title="Read-only: agents may read files and search the web but not edit or run commands. Full: agents may edit files and run commands without asking.">
+                  <label className="mg-seg__item">
+                    <input type="radio" name="tool-mode" checked={toolMode === 'readonly'} onChange={() => setToolMode('readonly')} />
+                    <span className="mg-seg__label">Read-only + web</span>
+                  </label>
+                  <label className="mg-seg__item">
+                    <input type="radio" name="tool-mode" checked={toolMode === 'full'} onChange={() => setToolMode('full')} />
+                    <span className="mg-seg__label">Full access</span>
+                  </label>
+                </div>
+                <label className="mg-check" title="Send previous turns of this thread along with the prompt">
+                  <input type="checkbox" checked={includeContext} onChange={(e) => setIncludeContext(e.target.checked)} />
+                  <span className="mg-check__box" aria-hidden="true" />
+                  Thread context
+                </label>
+                <label className="mc-dir">
+                  Dir
+                  <input className="mg-input mg-input--xs" value={cwd} onChange={(e) => setCwd(e.target.value)} placeholder={api.platform === 'win32' ? 'C:\\path\\to\\project (default: home)' : '/path/to/project (default: home)'} />
+                  <button type="button" className="mg-btn mg-btn--ghost mg-btn--xs mg-btn--icon" onClick={pickDir} title="Choose folder" aria-label="Choose folder">
+                    <span className="mg-btn__glyph" aria-hidden="true">…</span>
+                  </button>
+                </label>
+                {pendingCount > 0 && (
+                  <button type="button" className="mg-btn mg-btn--danger mg-btn--xs" onClick={cancelAll}>
+                    <span className="mg-btn__glyph" aria-hidden="true">×</span>Stop all ({pendingCount})
+                  </button>
+                )}
+              </div>
+              <button type="button" className="mg-btn mg-btn--primary mg-btn--sm mg-composer__send" onClick={send} disabled={!input.trim() || rosterSize === 0}>
+                Send{rosterSize > 1 ? ` ×${rosterSize}` : ''}
+              </button>
+            </div>
           </div>
         </footer>
       </div>

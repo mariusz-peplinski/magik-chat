@@ -3,11 +3,8 @@ import * as path from 'path';
 import { cancelAgent, cancelAll, detectProviders, runAgent } from './agents';
 import { store } from './store';
 import type { SendRequest } from '../shared/types';
-
-// Window colour before the renderer paints: the Magik frame colour (dark, cool greys). The design
-// system exports its tokens only as `magik-design-system/tokens.json`, which Node resolves through
-// the package's "exports" but this CommonJS tsconfig cannot, hence a plain runtime require.
-const tokens = require('magik-design-system/tokens.json') as { theme: Record<string, Record<string, string>> };
+// Window colour before the renderer paints: the Magik background (dark, cool greys).
+import tokens from 'magik-design-system/tokens/tokens.json';
 
 let mainWindow: BrowserWindow | null = null;
 

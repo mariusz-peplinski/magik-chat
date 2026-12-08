@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Message, ProviderDef, RosterEntry, SavedMessage, Settings } from '../../shared/types';
 import { agentLabel, validateCatalog } from '../../shared/catalog';
-import { openDialog } from '../lib/magik';
 import { EffortSelect, Roster } from './Roster';
 
 // --- Generic modal shell ----------------------------------------------------
@@ -15,8 +14,9 @@ interface ModalProps {
 }
 
 /**
- * A Magik dialog opened as a modal while mounted. Escape and a click on the backdrop close it
- * (magik.js fades it out first); the dialog's own `close` event then tells the parent.
+ * A Magik dialog opened as a modal while mounted. Escape, a click on the backdrop and buttons with
+ * `data-mg-close` close it (magik.js fades it out first); the dialog's own `close` event then tells
+ * the parent. The footer sits outside the scrolling body so it stays in view.
  */
 export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -27,22 +27,31 @@ export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    openDialog(d);
+    if (!d.open) {
+      if (window.Magik) window.Magik.dialog.open(d);
+      else d.showModal();
+    }
     const closed = () => onCloseRef.current();
     d.addEventListener('close', closed);
     return () => d.removeEventListener('close', closed);
   }, []);
 
   return (
-    <dialog ref={ref} className={`mg-dialog mc-dialog${wide ? ' mc-dialog--wide' : ''}`} aria-labelledby={titleId}>
+    <dialog ref={ref} className={`mg-dialog ${wide ? 'mg-dialog--lg' : 'mg-dialog--md'}`} aria-labelledby={titleId}>
       <div className="mg-dialog__body">
         <h2 className="mg-dialog__title" id={titleId}>{title}</h2>
         <div className="mc-dialog__content">{children}</div>
-        {footer && <div className="mg-dialog__footer">{footer}</div>}
       </div>
+      {footer && <div className="mg-dialog__footer">{footer}</div>}
     </dialog>
   );
 }
+
+/** Closes the enclosing dialog through magik.js (with the fade); without the script, directly. */
+const CloseButton = ({ label, onClose }: { label: string; onClose: () => void }) => (
+  <button type="button" className="mg-btn mg-btn--secondary" data-mg-close=""
+    onClick={() => { if (!window.Magik) onClose(); }}>{label}</button>
+);
 
 /** A labelled field: Magik label above the control. */
 function Field({ label, children, htmlFor }: { label: ReactNode; children: ReactNode; htmlFor?: string }) {
@@ -101,29 +110,25 @@ export function SavedModal({ saved, catalog, onDelete, onClose }: {
 }) {
   return (
     <Modal title={`Saved messages (${saved.length})`} onClose={onClose} wide
-      footer={<button className="mg-btn mg-btn--secondary" onClick={onClose}>Close</button>}>
+      footer={<CloseButton label="Close" onClose={onClose} />}>
       {saved.length === 0 && (
         <div className="mg-empty"><p className="mg-empty__text">Nothing saved yet.</p></div>
       )}
-      {saved.length > 0 && (
-        <div>
-          {saved.map((s) => (
-            <div key={s.id} className="mc-saved">
-              <div className="mc-saved__head">
-                <span>{agentLabel(catalog, s.provider, s.model)}</span>
-                <span className="mc-saved__time">{new Date(s.timestamp).toLocaleString()}</span>
-              </div>
-              <pre className="mc-saved__text">{s.content}</pre>
-              <div className="mc-saved__actions">
-                <button className="mg-btn mg-btn--secondary mg-btn--sm" onClick={() => navigator.clipboard.writeText(s.content)}>Copy</button>
-                <button className="mg-btn mg-btn--danger mg-btn--sm" onClick={() => onDelete(s.id)}>
-                  <span className="mg-btn__glyph" aria-hidden="true">×</span>Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {saved.map((s) => (
+        <article key={s.id} className="mg-card">
+          <header className="mg-card__head">
+            <h3 className="mg-card__title">{agentLabel(catalog, s.provider, s.model)}</h3>
+            <span className="mg-card__meta"><span className="mg-mono">{new Date(s.timestamp).toLocaleString()}</span></span>
+          </header>
+          <div className="mg-card__body mc-saved__text">{s.content}</div>
+          <footer className="mg-card__actions">
+            <button type="button" className="mg-btn mg-btn--secondary mg-btn--sm" onClick={() => navigator.clipboard.writeText(s.content)}>Copy</button>
+            <button type="button" className="mg-btn mg-btn--danger mg-btn--sm" onClick={() => onDelete(s.id)}>
+              <span className="mg-btn__glyph" aria-hidden="true">×</span>Delete
+            </button>
+          </footer>
+        </article>
+      ))}
     </Modal>
   );
 }
@@ -161,8 +166,8 @@ export function SettingsModal({ settings, catalog, onSave, onClose }: {
   return (
     <Modal title="Settings" onClose={onClose} wide footer={
       <>
-        <button className="mg-btn mg-btn--secondary" onClick={onClose}>Cancel</button>
-        <button className="mg-btn mg-btn--primary" onClick={save}>Save</button>
+        <CloseButton label="Cancel" onClose={onClose} />
+        <button type="button" className="mg-btn mg-btn--primary" onClick={save}>Save</button>
       </>
     }>
       <Field label="Verify prompt" htmlFor={`${id}-verify`}>
@@ -231,8 +236,8 @@ export function VerifyModal({ target, catalog, available, roster, prompt, onRun,
   return (
     <Modal title="Verify answer" onClose={onClose} wide footer={
       <>
-        <button className="mg-btn mg-btn--secondary" onClick={onClose}>Cancel</button>
-        <button className="mg-btn mg-btn--primary" disabled={total === 0} onClick={() => onRun(verifiers, focus)}>
+        <CloseButton label="Cancel" onClose={onClose} />
+        <button type="button" className="mg-btn mg-btn--primary" disabled={total === 0} onClick={() => onRun(verifiers, focus)}>
           Verify with {total} agent{total === 1 ? '' : 's'}
         </button>
       </>
@@ -273,8 +278,8 @@ export function ConsolidateModal({ question, answers, catalog, available, initia
   return (
     <Modal title="Consolidate answers" onClose={onClose} wide footer={
       <>
-        <button className="mg-btn mg-btn--secondary" onClick={onClose}>Cancel</button>
-        <button className="mg-btn mg-btn--primary" onClick={() => onRun(target, tpl, focus)}>Consolidate</button>
+        <CloseButton label="Cancel" onClose={onClose} />
+        <button type="button" className="mg-btn mg-btn--primary" onClick={() => onRun(target, tpl, focus)}>Consolidate</button>
       </>
     }>
       <Field label="Question">
