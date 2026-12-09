@@ -11,6 +11,8 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** Open at the top even when the focused field is below the fold (`data-mg-scroll="start"`). */
+  scrollStart?: boolean;
 }
 
 /**
@@ -18,8 +20,14 @@ interface ModalProps {
  * `data-mg-close` close it (magik.js fades it out first); the dialog's own `close` event then tells
  * the parent. The footer sits outside the scrolling body so it stays in view. On open magik.js
  * focuses `[data-mg-autofocus]`, else the first text field, else the `data-mg-close` button.
+ * By default the body then scrolls just far enough to show that field. `scrollStart` keeps it at the
+ * top instead (`data-mg-scroll="start"`), for Consolidate: its question and its "Consolidate with"
+ * agent are up there, while the focused field is the optional "Additional focus" at the bottom
+ * (typing scrolls it in) and the run button sits in the footer. Verify keeps the default: at the top
+ * of a short window its agent picker sits low and opens upward, and an upward list that grows when
+ * another provider is hovered slides its rows under the pointer.
  */
-export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
+export function Modal({ title, onClose, children, footer, wide, scrollStart }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const onCloseRef = useRef(onClose);
@@ -38,7 +46,8 @@ export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
   }, []);
 
   return (
-    <dialog ref={ref} className={`mg-dialog ${wide ? 'mg-dialog--lg' : 'mg-dialog--md'}`} aria-labelledby={titleId}>
+    <dialog ref={ref} className={`mg-dialog ${wide ? 'mg-dialog--lg' : 'mg-dialog--md'}`} aria-labelledby={titleId}
+      data-mg-scroll={scrollStart ? 'start' : undefined}>
       <div className="mg-dialog__body">
         <h2 className="mg-dialog__title" id={titleId}>{title}</h2>
         <div className="mc-dialog__content">{children}</div>
@@ -277,7 +286,7 @@ export function ConsolidateModal({ question, answers, catalog, available, initia
   const [focus, setFocus] = useState('');
   const id = useId();
   return (
-    <Modal title="Consolidate answers" onClose={onClose} wide footer={
+    <Modal title="Consolidate answers" onClose={onClose} wide scrollStart footer={
       <>
         <CloseButton label="Cancel" onClose={onClose} />
         <button type="button" className="mg-btn mg-btn--primary" onClick={() => onRun(target, tpl, focus)}>Consolidate</button>
