@@ -21,11 +21,10 @@ interface ModalProps {
  * the parent. The footer sits outside the scrolling body so it stays in view. On open magik.js
  * focuses `[data-mg-autofocus]`, else the first text field, else the `data-mg-close` button.
  * By default the body then scrolls just far enough to show that field. `scrollStart` keeps it at the
- * top instead (`data-mg-scroll="start"`), for Consolidate: its question and its "Consolidate with"
- * agent are up there, while the focused field is the optional "Additional focus" at the bottom
- * (typing scrolls it in) and the run button sits in the footer. Verify keeps the default: at the top
- * of a short window its agent picker sits low and opens upward, and an upward list that grows when
- * another provider is hovered slides its rows under the pointer.
+ * top instead (`data-mg-scroll="start"`), for Verify and Consolidate: what runs and on which agents
+ * is up there, while the focused field is the optional "Additional focus" at the bottom (typing
+ * scrolls it in) and the run button sits in the footer. In a short window Verify's agent picker then
+ * opens upward; magik.js keeps an open list's rows still, so hovering a provider stays on it.
  */
 export function Modal({ title, onClose, children, footer, wide, scrollStart }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -244,7 +243,7 @@ export function VerifyModal({ target, catalog, available, roster, prompt, onRun,
   const id = useId();
   const total = verifiers.reduce((n, r) => n + r.count, 0);
   return (
-    <Modal title="Verify answer" onClose={onClose} wide footer={
+    <Modal title="Verify answer" onClose={onClose} wide scrollStart footer={
       <>
         <CloseButton label="Cancel" onClose={onClose} />
         <button type="button" className="mg-btn mg-btn--primary" disabled={total === 0} onClick={() => onRun(verifiers, focus)}>

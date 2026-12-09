@@ -46,7 +46,7 @@
     "wait-on": "^9.0.0"
   },
   "dependencies": {
-    "magik-design-system": "github:mariusz-peplinski/magik-design-system#v0.3.2",
+    "magik-design-system": "github:mariusz-peplinski/magik-design-system#v0.3.3",
     "marked": "^18.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
